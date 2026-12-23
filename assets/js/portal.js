@@ -1,4 +1,4 @@
-import { ask, call, db, downloadTuneFile, requireSignIn, signOut, uploadTuneFile } from "./api.js";
+import { ask, call, db, downloadTuneFile, keepSignedIn, keptSignedIn, requireSignIn, signOut, uploadTuneFile } from "./api.js";
 import { writeCart } from "./cart.js";
 import { $, attempt, carName, day, drawChrome, field, fileSize, form, FULFILLMENT, h, JOB, moment, money, optionText, PAYMENT, REQUEST, tabs, tag } from "./ui.js";
 
@@ -176,9 +176,9 @@ async function account() {
       }, field("Name", name), h("label", { class: "check field" }, updates, "Email me about shipping, tune status and replies. Receipts are always sent."))),
     h("section", { class: "card" }, h("h3", {}, "Text updates"), texts(contact)),
     h("section", { class: "card" }, h("h3", {}, "Authenticator app"), authenticator(factors.totp)),
-    h("section", { class: "card" }, h("h3", {}, "Sign out"), h("p", {}, "Closing this tab also signs you out here."), output, h("div", { class: "actions" },
-      h("button", { class: "quiet compact", type: "button", onclick: signOut }, "Sign out"),
-      h("button", { class: "quiet compact", type: "button", onclick: (e) => attempt(e.target, output, async () => { await db.auth.signOut({ scope: "global" }); location.replace("login.html"); }) }, "Sign out everywhere"))),
+    h("section", { class: "card" }, h("h3", {}, "Sign out"), h("p", {}, keptSignedIn() ? "This device stays signed in for up to 30 days. If you lose it, sign out everywhere from another one." : "Closing this tab also signs you out here."), output, h("div", { class: "actions" },
+      h("button", { class: "quiet compact", type: "button", onclick: () => signOut() }, "Sign out"),
+      h("button", { class: "quiet compact", type: "button", onclick: (e) => attempt(e.target, output, async () => { await db.auth.signOut({ scope: "global" }); keepSignedIn(false); location.replace("login.html"); }) }, "Sign out everywhere"))),
   ];
 }
 

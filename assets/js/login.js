@@ -1,4 +1,4 @@
-import { access, connected, db } from "./api.js";
+import { access, connected, db, keepSignedIn, keptSignedIn } from "./api.js";
 import { config } from "./config.js";
 import { $, attempt, field, form, h } from "./ui.js";
 
@@ -38,12 +38,15 @@ function askCode(email) {
   const code = codeInput(8);
   const output = h("p", { class: "message bad" });
   const captcha = challenge();
+  const keep = h("input", { type: "checkbox", checked: keptSignedIn() });
   target.replaceChildren(
     form({}, "Sign in", async () => {
+      keepSignedIn(keep.checked);
       const { error } = await db.auth.verifyOtp({ email, token: digits(code), type: "email" });
       if (error) throw new Error("That code didn't work. Check it, or ask for a new one.");
       await proceed();
-    }, h("p", {}, "If ", h("strong", {}, email), " can receive mail, a code is on its way. It expires in 10 minutes."), field("Code from the email", code)),
+    }, h("p", {}, "If ", h("strong", {}, email), " can receive mail, a code is on its way. It expires in 10 minutes."), field("Code from the email", code),
+      h("label", { class: "check field" }, keep, "Keep me signed in on this device for 30 days. Leave this off on a shared computer.")),
     h("div", { class: "section" }, captcha.el, output, h("div", { class: "actions" },
       h("button", { class: "quiet compact", type: "button", onclick: (e) => attempt(e.target, output, () => send(email, captcha)) }, "Send a new code"),
       h("button", { class: "quiet compact", type: "button", onclick: askEmail }, "Use another email"))));

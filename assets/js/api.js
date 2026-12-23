@@ -2,10 +2,32 @@ import { config } from "./config.js";
 
 export const connected = Boolean(config.supabaseUrl && config.supabaseKey);
 
-// Sign-in lives in this tab only and ends when the tab closes.
+// Sign-in normally lives in this tab and ends when it closes. If the customer asks to stay
+// signed in, it is kept on the device instead. The database ends every sign-in after 30 days.
+const SESSION = "session", KEEP = "keep-signed-in-until", KEEP_MS = 30 * 24 * 60 * 60 * 1000;
+export const keptSignedIn = () => Number(localStorage.getItem(KEEP)) > Date.now();
+const storage = {
+  getItem: (key) => sessionStorage.getItem(key) ?? localStorage.getItem(key),
+  setItem: (key, value) => {
+    const [keep, clear] = keptSignedIn() ? [localStorage, sessionStorage] : [sessionStorage, localStorage];
+    keep.setItem(key, value);
+    clear.removeItem(key);
+  },
+  removeItem: (key) => { sessionStorage.removeItem(key); localStorage.removeItem(key); },
+};
+if (!keptSignedIn()) localStorage.removeItem(SESSION);
+
+/** Call before signing in, so the new sign-in is saved in the right place. */
+export function keepSignedIn(keep) {
+  if (keep) return localStorage.setItem(KEEP, String(Date.now() + KEEP_MS));
+  localStorage.removeItem(KEEP);
+  const session = storage.getItem(SESSION);
+  if (session) storage.setItem(SESSION, session);
+}
+
 export const db = connected
   ? window.supabase.createClient(config.supabaseUrl, config.supabaseKey, {
-    auth: { storage: sessionStorage, flowType: "pkce", detectSessionInUrl: false },
+    auth: { storage, storageKey: SESSION, flowType: "pkce", detectSessionInUrl: false },
   })
   : null;
 
@@ -52,7 +74,10 @@ export const imageUrl = (path) => db.storage.from("product-images").getPublicUrl
 export async function access() {
   if (!connected) return null;
   const { data } = await db.auth.getSession();
-  return data.session ? await ask(db.rpc("my_access")) : null;
+  if (!data.session) return null;
+  const me = await ask(db.rpc("my_access"));
+  if (me.admin || me.staff_expired) keepSignedIn(false); // staff sign-ins are never kept on a device
+  return me;
 }
 
 /** Sends the visitor to sign in unless their session is complete. */
@@ -60,7 +85,7 @@ export async function requireSignIn(returnTo) {
   if (!connected) throw new Error(NOT_CONNECTED);
   const me = await access().catch(() => null);
   if (me?.user_id) {
-    signOutWhenIdle();
+    if (!keptSignedIn()) signOutWhenIdle();
     return me;
   }
   location.replace(`login.html?next=${returnTo}`);
@@ -76,9 +101,10 @@ function signOutWhenIdle() {
   }, 30_000);
 }
 
-export async function signOut() {
+export async function signOut(returnTo) {
   await db.auth.signOut({ scope: "local" });
-  location.replace("login.html");
+  keepSignedIn(false);
+  location.replace(returnTo ? `login.html?next=${returnTo}` : "login.html");
 }
 
 async function sha256(file) {
