@@ -102,13 +102,14 @@ export function tabs(sections, fallback) {
   return show;
 }
 
-const page = location.pathname.split("/").pop() || "index.html";
-const link = (href, label) => h("a", { href, "aria-current": page === href && "page" }, label);
+// The host serves "shop.html" as "/shop", so the ending is ignored when marking the current page.
+const page = location.pathname.split("/").pop().replace(/\.html$/, "");
+const link = (href, label) => h("a", { href: `/${href}`, "aria-current": href === `${page}.html` && "page" }, label);
 
 export function drawChrome() {
   const count = cartCount();
   $("#site-header").replaceChildren(h("div", { class: "wrap bar" },
-    h("a", { class: "brand", href: "index.html" }, "6.1HELLCAT"),
+    h("a", { class: "brand", href: "/" }, "6.1HELLCAT"),
     h("nav", { "aria-label": "Main" }, link("shop.html", "Shop"), link("portal.html", "Account"), link("cart.html", count ? `Cart (${count})` : "Cart"))));
   $("#site-footer").replaceChildren(h("div", { class: "wrap row between" },
     h("nav", { "aria-label": "Footer" }, link("terms.html", "Terms"), link("privacy.html", "Privacy"),
