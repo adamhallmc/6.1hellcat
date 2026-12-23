@@ -69,19 +69,24 @@ function askAuthenticator() {
 /** Cloudflare Turnstile, used only when a site key is set. */
 function challenge() {
   const el = h("div", { class: "field" });
+  if (!config.turnstileSiteKey) return { el, token: () => undefined, reset: () => {} };
   let widget;
-  if (config.turnstileSiteKey) {
-    loadTurnstile().then((turnstile) => { widget = turnstile.render(el, { sitekey: config.turnstileSiteKey }); });
-  }
+  loadTurnstile()
+    .then(() => { if (el.isConnected) widget = window.turnstile.render(el, { sitekey: config.turnstileSiteKey, theme: "light" }); })
+    .catch(() => el.replaceChildren(h("p", { class: "message bad" }, "The security check didn't load. Turn off any ad blocker for this page and reload.")));
   return {
     el,
-    token: () => widget && window.turnstile.getResponse(widget),
-    reset: () => widget && window.turnstile.reset(widget),
+    token: () => {
+      const token = widget && window.turnstile.getResponse(widget);
+      if (!token) throw new Error("Finish the security check above the button, then try again.");
+      return token;
+    },
+    reset: () => window.turnstile.reset(widget),
   };
 }
 let turnstileReady;
 function loadTurnstile() {
-  return turnstileReady ??= new Promise((resolve) => {
-    document.head.append(h("script", { src: "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit", onload: () => resolve(window.turnstile) }));
+  return turnstileReady ??= new Promise((resolve, reject) => {
+    document.head.append(h("script", { src: "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit", onload: resolve, onerror: reject }));
   });
 }
