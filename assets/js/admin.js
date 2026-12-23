@@ -1,4 +1,4 @@
-import { ask, call, catalog, db, downloadTuneFile, imageUrl, requireSignIn, uploadTuneFile } from "./api.js";
+import { ask, call, catalog, db, downloadTuneFile, imageUrl, requireSignIn, signOut, uploadTuneFile } from "./api.js";
 import { $, attempt, carName, day, field, fileSize, form, FULFILLMENT, h, JOB, moment, money, optionText, PAYMENT, REQUEST, tabs, tag } from "./ui.js";
 
 // This page is only a layout. The database refuses staff data to anyone who isn't staff
@@ -182,4 +182,5 @@ async function activity() {
 }
 
 if (me.admin) await show();
+else if (me.staff_expired) await signOut("admin"); // staff access needs a sign-in from the last 12 hours
 else $("#panel").append(h("p", { class: "empty" }, "This account doesn't have staff access."));
