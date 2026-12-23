@@ -1,0 +1,17 @@
+# Nothing private belongs in this repository. These rules are a safety net.
+.env
+.env.*
+*.pem
+*.key
+node_modules/
+supabase/
+backend/
+# Calibration and log files
+*.hpt
+*.hpl
+*.hpz
+*.bin
+*.ctz
+*.ctd
+*.csv
+*.zip
