@@ -3,5 +3,5 @@
 export const config = {
   supabaseUrl: "https://jwljwhfpnrmnoalnncfe.supabase.co",
   supabaseKey: "sb_publishable_SdO3fcx5woz9b4Vq8FxuyQ_y5-XtkLn",
-  turnstileSiteKey: "",
+  turnstileSiteKey: "0x4AAAAAAG-y-bdUsOQQihTO",
 };
